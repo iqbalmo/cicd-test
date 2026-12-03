@@ -1,0 +1,58 @@
+name: CI Pipeline
+
+# Berjalan otomatis saat ada push atau Pull Request ke branch main/master
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  # Job 1: Cek sintaks & jalankan automated test di beberapa versi Node.js
+  test-and-lint:
+    name: Lint & Test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Jalankan Lint / Syntax Check
+        run: npm run lint
+
+      - name: Jalankan Unit & Integration Tests
+        run: npm test
+
+  # Job 2: Build artifact hanya jika job test-and-lint berhasil
+  build:
+    name: Build Artifact
+    needs: test-and-lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Jalankan Build
+        run: npm run build
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-dist
+          path: dist/
+          retention-days: 7

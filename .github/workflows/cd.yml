@@ -1,0 +1,78 @@
+name: CD Pipeline
+
+# Berjalan setelah CI Pipeline sukses pada branch main/master, atau bisa dijalankan manual (workflow_dispatch)
+on:
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    types: [completed]
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment deploy"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    # Hanya jalan jika dipicu manual untuk staging, atau jika CI Pipeline sukses
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    environment: staging
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build aplikasi untuk Staging
+        run: npm run build
+
+      - name: Simulasi Deploy ke Staging
+        run: |
+          echo "=== Deploying ke environment STAGING ==="
+          cat dist/build-info.json
+          echo "Deploy ke Staging berhasil!"
+
+  deploy-production:
+    name: Deploy to Production
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    # Contoh: Production hanya jalan saat workflow_dispatch=production atau pada push branch utama
+    if: >
+      github.event_name != 'workflow_dispatch' ||
+      inputs.environment == 'production'
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build aplikasi untuk Production
+        run: npm run build
+
+      - name: Simulasi Deploy ke Production
+        run: |
+          echo "=== Deploying ke environment PRODUCTION ==="
+          cat dist/build-info.json
+          echo "Deploy ke Production berhasil!"
+          # Di dunia nyata, langkah ini bisa diganti dengan:
+          # - SSH + rsync / pm2 restart ke VPS
+          # - docker build & docker push ke Docker Hub / GHCR
+          # - Deploy ke Vercel / Netlify / Cloud Run / Railway

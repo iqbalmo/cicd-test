@@ -1,0 +1,17 @@
+{
+  "name": "cicd-learning-project",
+  "version": "1.0.0",
+  "description": "Proyek contoh sederhana untuk belajar CI/CD dengan Node.js dan GitHub Actions",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "lint": "node scripts/lint.js",
+    "build": "node scripts/build.js"
+  },
+  "keywords": ["cicd", "github-actions", "nodejs", "learning"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
